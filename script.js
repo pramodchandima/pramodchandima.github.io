@@ -1,6 +1,6 @@
 ﻿/**
  * Portfolio Website - Pramod Chandima
- * Features: AOS Initialization, Web3Forms Contact Handling, Scroll Reveal,
+ * Features: Web3Forms Contact Handling, Scroll Reveal Engine,
  * Three.js & p5.js Visuals, Featured Works Carousel
  */
 
@@ -9,16 +9,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.scrollTo({ top: 0, behavior: 'instant' });
   if ('scrollRestoration' in history) {
     history.scrollRestoration = 'manual';
-  }
-
-  // Initialize AOS scroll animations (library loaded via defer)
-  if (typeof AOS !== 'undefined') {
-    AOS.init({ duration: 800, once: true, offset: 60 });
-  } else {
-    // AOS not yet loaded (rare edge case), init after small delay
-    window.addEventListener('load', () => {
-      if (typeof AOS !== 'undefined') AOS.init({ duration: 800, once: true, offset: 60 });
-    });
   }
 
   // ------------------------------
@@ -128,21 +118,163 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ------------------------------
-  // 4. Scroll Reveal Logic
+  // 4. Scroll Reveal Engine
   // ------------------------------
-  const revealSections = document.querySelectorAll('section, .service-card, .project-card');
-  revealSections.forEach(s => s.classList.add('section-hidden'));
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const revealObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('section-visible');
-        entry.target.classList.remove('section-hidden');
-      }
+  const REVEAL_PRESETS = {
+    'fade-up': { x: '0px', y: '28px', scale: '1' },
+    'fade-down': { x: '0px', y: '-28px', scale: '1' },
+    'fade-right': { x: '-32px', y: '0px', scale: '1' },
+    'fade-left': { x: '32px', y: '0px', scale: '1' },
+    'zoom-in': { x: '0px', y: '0px', scale: '0.94' },
+    'zoom-in-up': { x: '0px', y: '24px', scale: '0.94' },
+    'zoom-out': { x: '0px', y: '0px', scale: '1.06' }
+  };
+
+  const STAGGER_GROUPS = [
+    { container: '.services-grid', items: '.service-card' },
+    { container: '.bento-grid-projects', items: '.bento-card' },
+    { container: '.bento-grid-skills', items: '.bento-card' },
+    { container: '.why-grid', items: '.why-card' },
+    { container: '.related-projects-grid', items: '.bento-card' },
+    { container: '.project-detail-grid', items: '.project-detail-panel' }
+  ];
+
+  const SECTION_LABELS = {
+    about: '01 / About',
+    services: '02 / Services',
+    projects: '03 / Featured Works',
+    'why-me': '04 / Approach',
+    'tech-stack': '05 / Stack',
+    contact: '06 / Contact'
+  };
+
+  const REVEAL_SELECTOR = [
+    '[data-aos]',
+    '.section-title',
+    '.section-eyebrow',
+    '.service-card',
+    '.bento-card',
+    '.why-card',
+    '.project-detail-panel',
+    '.related-project-card',
+    '.project-detail-title',
+    '.project-detail-lead',
+    '.detail-eyebrow',
+    '.project-split-media'
+  ].join(',');
+
+  function addSectionEyebrows() {
+    Object.entries(SECTION_LABELS).forEach(([id, label]) => {
+      const section = document.getElementById(id);
+      if (!section || section.querySelector('.section-eyebrow')) return;
+      const title = section.querySelector('.section-title');
+      if (!title) return;
+
+      const eyebrow = document.createElement('p');
+      eyebrow.className = 'section-eyebrow';
+      eyebrow.textContent = label;
+      title.parentNode.insertBefore(eyebrow, title);
     });
-  }, { threshold: 0.1 });
 
-  revealSections.forEach(s => revealObserver.observe(s));
+    const introTitle = document.querySelector('.project-details-intro .section-title');
+    if (introTitle && !introTitle.parentNode.querySelector('.section-eyebrow')) {
+      const eyebrow = document.createElement('p');
+      eyebrow.className = 'section-eyebrow';
+      eyebrow.textContent = 'Projects / All Work';
+      introTitle.parentNode.insertBefore(eyebrow, introTitle);
+    }
+  }
+
+  const revealObserver = ('IntersectionObserver' in window)
+    ? new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+
+          const el = entry.target;
+          el.classList.add('is-visible');
+          revealObserver.unobserve(el);
+
+          // Return the element to its base styles once revealed so the
+          // hover transforms/transitions defined elsewhere are untouched.
+          window.setTimeout(() => {
+            el.classList.remove('reveal', 'is-visible');
+            el.style.removeProperty('--reveal-delay');
+          }, 1100);
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' })
+    : null;
+
+  function applyPreset(el) {
+    const presetName = (el.getAttribute('data-aos') || '').trim();
+    const preset = REVEAL_PRESETS[presetName] || REVEAL_PRESETS['fade-up'];
+    el.style.setProperty('--reveal-x', preset.x);
+    el.style.setProperty('--reveal-y', preset.y);
+    el.style.setProperty('--reveal-scale', preset.scale);
+
+    // Honour legacy data-aos-delay for elements outside a stagger group.
+    const delayAttr = parseInt(el.getAttribute('data-aos-delay'), 10);
+    if (!el.dataset.revealDelay && !Number.isNaN(delayAttr)) {
+      el.style.setProperty('--reveal-delay', `${Math.min(delayAttr, 420)}ms`);
+    }
+  }
+
+  function initReveal() {
+    addSectionEyebrows();
+
+    if (reduceMotion || !revealObserver) return;
+
+    // Stagger cards inside each grid so rows cascade in.
+    STAGGER_GROUPS.forEach(({ container, items }) => {
+      document.querySelectorAll(container).forEach((group) => {
+        group.querySelectorAll(items).forEach((item, index) => {
+          if (item.dataset.revealDelay) return;
+          item.dataset.revealDelay = 'true';
+          item.style.setProperty('--reveal-delay', `${Math.min(index * 70, 420)}ms`);
+        });
+      });
+    });
+
+    document.querySelectorAll(REVEAL_SELECTOR).forEach((el) => {
+      if (el.dataset.revealInit === 'true') return;
+      el.dataset.revealInit = 'true';
+
+      // Cards inside the horizontal Featured Works carousel are not all
+      // inside the viewport, so an IntersectionObserver would leave the
+      // off-screen ones hidden. Let them render normally.
+      if (el.closest('#projects .bento-grid-projects')) return;
+
+      applyPreset(el);
+
+      // Already on screen at load: show it immediately, no flash.
+      const isDynamic = !!el.closest('#projectDetailContent');
+      if (!isDynamic && el.getBoundingClientRect().top < window.innerHeight * 0.92) {
+        el.classList.remove('reveal');
+        el.classList.add('is-visible');
+        return;
+      }
+
+      el.classList.add('reveal');
+      revealObserver.observe(el);
+    });
+  }
+
+  // Manual re-scan hook (used after async content injection).
+  window.PCReveal = { refresh: initReveal };
+
+  initReveal();
+
+  // Re-scan when project-detail.js injects its component markup.
+  const detailContent = document.getElementById('projectDetailContent');
+  if (detailContent) {
+    let refreshTimer;
+    const detailObserver = new MutationObserver(() => {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => window.PCReveal.refresh(), 80);
+    });
+    detailObserver.observe(detailContent, { childList: true, subtree: true });
+  }
 
   // ------------------------------
   // 5. Three.js Background

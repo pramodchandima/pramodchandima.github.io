@@ -413,17 +413,7 @@ img {
   z-index: 10;
 }
 
-/* Scroll Reveal Animations */
-.section-hidden {
-  opacity: 0;
-  transform: translateY(30px);
-  transition: opacity 0.8s ease-out, transform 0.8s ease-out;
-}
-
-.section-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
+/* Scroll Reveal Animations (engine: see end of file) */
 
 /* Neon Glow Animations */
 @keyframes neon-pulse {
@@ -2200,5 +2190,174 @@ footer {
 @media (max-width: 768px) {
   #projects .bento-grid-projects .bento-card {
     flex-basis: 85%;
+  }
+}
+
+/* ============================================================
+   Scroll Reveal + HUD Micro-interactions
+   ============================================================ */
+
+/* 1. Blur-up reveal.
+      Uses the `translate` / `scale` longhands (not `transform`) so
+      existing hover transforms on the same elements keep working. */
+.reveal {
+  opacity: 0;
+  translate: var(--reveal-x, 0px) var(--reveal-y, 28px);
+  scale: var(--reveal-scale, 1);
+  filter: blur(8px);
+  transition:
+    opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    translate 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, translate, scale, filter;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  filter: blur(0);
+}
+
+/* 2. HUD section headers: eyebrow label + animated rule */
+.section-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0 0 0.9rem;
+  color: var(--neon-cyan);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.section-eyebrow::before,
+.section-eyebrow::after {
+  content: '';
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--neon-cyan));
+}
+
+.section-eyebrow::after {
+  background: linear-gradient(90deg, var(--neon-cyan), transparent);
+}
+
+.section-title::after {
+  transform-origin: center;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.section-title.reveal::after {
+  transform: scaleX(0);
+}
+
+.section-title.reveal.is-visible::after {
+  transform: scaleX(1);
+}
+
+/* 3. Card hover detail set */
+.bento-card::before {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bento-card:hover::before {
+  transform: scaleX(1);
+}
+
+.bento-card .project-content h3,
+.bento-card .skill-card-title {
+  transition: transform 0.35s ease, color 0.35s ease;
+}
+
+.bento-card:hover .project-content h3,
+.bento-card:hover .skill-card-title {
+  transform: translateY(-3px);
+  color: #ffffff;
+}
+
+.bento-card .bento-desc {
+  transition: color 0.35s ease;
+}
+
+.bento-card:hover .bento-desc {
+  color: #cbd5e1;
+}
+
+.bento-card .skill-icon-bubble,
+.service-card i,
+.why-card .why-icon {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bento-card:hover .skill-icon-bubble,
+.service-card:hover > i {
+  transform: translateY(-4px) scale(1.08);
+}
+
+.why-card:hover .why-icon {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.related-project-card h3 {
+  transition: transform 0.35s ease, color 0.35s ease;
+}
+
+.related-project-card:hover h3 {
+  transform: translateY(-3px);
+  color: #ffffff;
+}
+
+/* 4. Hero intro rise (replaces the former AOS attribute) */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    filter: blur(8px);
+  }
+}
+
+.hero-content {
+  animation: heroRise 1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Accessibility: no motion */
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal.is-visible {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+    filter: none;
+    transition: none;
+  }
+
+  .section-title::after,
+  .section-title.reveal::after {
+    transform: scaleX(1);
+    transition: none;
+  }
+
+  .hero-content {
+    animation: none;
+  }
+
+  .bento-card::before,
+  .bento-card:hover::before,
+  .bento-card:hover .project-content h3,
+  .bento-card:hover .skill-card-title,
+  .bento-card:hover .skill-icon-bubble,
+  .service-card:hover > i,
+  .why-card:hover .why-icon,
+  .related-project-card:hover h3 {
+    transform: none;
   }
 }
