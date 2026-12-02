@@ -620,28 +620,6 @@ document.addEventListener('DOMContentLoaded', () => {
   createScrollRuler();
 
   // ------------------------------
-  // 9. Seamless Keyword Marquee
-  // ------------------------------
-  document.querySelectorAll('.marquee__track').forEach((track) => {
-    const group = track.querySelector('.marquee__group');
-
-    if (!group || reduceMotion || track.children.length > 1) return;
-
-    const clone = group.cloneNode(true);
-    clone.setAttribute('aria-hidden', 'true');
-    track.appendChild(clone);
-  });
-
-  const marqueeEl = document.querySelector('.marquee');
-  if (marqueeEl && 'IntersectionObserver' in window) {
-    const marqueeObserver = new IntersectionObserver(([entry]) => {
-      marqueeEl.classList.toggle('is-paused', !entry.isIntersecting);
-    }, { threshold: 0 });
-
-    marqueeObserver.observe(marqueeEl);
-  }
-
-  // ------------------------------
   // 10. Lenis Smooth Scrolling
   // ------------------------------
   if (!reduceMotion && typeof Lenis !== 'undefined' && window.matchMedia('(pointer: fine)').matches) {
