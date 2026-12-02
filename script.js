@@ -122,6 +122,46 @@ document.addEventListener('DOMContentLoaded', () => {
   // ------------------------------
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  // Background animation density (lower = lighter GPU load).
+  const BG = {
+    particles: 1000,
+    stars: 60
+  };
+
+  // Shared power/visibility budget for the continuous animations.
+  const PERF = {
+    hidden: document.hidden,
+    powerSaver: false,
+    canAnimate() {
+      return !this.hidden && !this.powerSaver;
+    }
+  };
+
+  const syncPerfClasses = () => {
+    document.documentElement.classList.toggle('is-page-hidden', PERF.hidden);
+    document.documentElement.classList.toggle('is-low-power', PERF.powerSaver);
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    PERF.hidden = document.hidden;
+    syncPerfClasses();
+  });
+
+  if (typeof navigator.getBattery === 'function') {
+    navigator.getBattery().then((battery) => {
+      const updateBatteryState = () => {
+        // Freeze the continuous background motion whenever the device
+        // is running on battery, then resume when it is plugged in.
+        PERF.powerSaver = !battery.charging;
+        syncPerfClasses();
+      };
+
+      updateBatteryState();
+      battery.addEventListener('chargingchange', updateBatteryState);
+      battery.addEventListener('levelchange', updateBatteryState);
+    }).catch(() => {});
+  }
+
   const REVEAL_PRESETS = {
     'fade-up': { x: '0px', y: '28px', scale: '1' },
     'fade-down': { x: '0px', y: '-28px', scale: '1' },
@@ -271,7 +311,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let refreshTimer;
     const detailObserver = new MutationObserver(() => {
       clearTimeout(refreshTimer);
-      refreshTimer = setTimeout(() => window.PCReveal.refresh(), 80);
+      refreshTimer = setTimeout(() => {
+        window.PCReveal.refresh();
+        if (window.PCMedia) window.PCMedia.refresh();
+        if (window.PCRuler) window.PCRuler.update();
+      }, 80);
     });
     detailObserver.observe(detailContent, { childList: true, subtree: true });
   }
@@ -280,21 +324,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // 5. Three.js Background
   // ------------------------------
   const threeContainer = document.getElementById('threejs-canvas-container');
-  if (threeContainer && typeof THREE !== 'undefined') {
+  if (threeContainer && typeof THREE !== 'undefined' && !reduceMotion) {
     let scene, camera, renderer, particles;
     const initThree = () => {
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
       camera.position.z = 20;
 
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false });
       renderer.setSize(window.innerWidth, window.innerHeight);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       threeContainer.appendChild(renderer.domElement);
 
       const geometry = new THREE.BufferGeometry();
-      const positions = new Float32Array(5000 * 3);
-      for (let i = 0; i < 5000 * 3; i++) {
+      const positions = new Float32Array(BG.particles * 3);
+      for (let i = 0; i < BG.particles * 3; i++) {
         positions[i] = (Math.random() - 0.5) * 40;
       }
       geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -303,17 +347,25 @@ document.addEventListener('DOMContentLoaded', () => {
         size: 0.035,
         color: 0x06b6d4,
         transparent: true,
-        opacity: 0.6,
+        opacity: 0.4,
         blending: THREE.AdditiveBlending
       });
 
       particles = new THREE.Points(geometry, material);
       scene.add(particles);
-      animateThree();
+      renderer.render(scene, camera);
+      window.requestAnimationFrame(animateThree);
     };
 
-    const animateThree = () => {
-      requestAnimationFrame(animateThree);
+    let lastThreeFrame = 0;
+
+    const animateThree = (timestamp = 0) => {
+      window.requestAnimationFrame(animateThree);
+
+      if (!PERF.canAnimate()) return;
+      if (timestamp - lastThreeFrame < 1000 / 30) return;
+      lastThreeFrame = timestamp;
+
       const time = Date.now() * 0.00005;
       particles.rotation.x = time * 0.25;
       particles.rotation.y = time * 0.2;
@@ -333,15 +385,22 @@ document.addEventListener('DOMContentLoaded', () => {
   // 6. p5.js Starfield
   // ------------------------------
   const p5Container = document.getElementById('p5js-canvas-container');
-  if (p5Container && typeof p5 !== 'undefined') {
+  if (p5Container && typeof p5 !== 'undefined' && !reduceMotion) {
     new p5((p) => {
       let stars = [];
+      let drewStaticFrame = false;
       p.setup = () => {
         let canvas = p.createCanvas(p.windowWidth, p.windowHeight);
         canvas.parent(p5Container);
-        for (let i = 0; i < 400; i++) stars.push(new Star(p));
+        p.pixelDensity(1);
+        p.frameRate(30);
+        for (let i = 0; i < BG.stars; i++) stars.push(new Star(p));
       };
       p.draw = () => {
+        if (!PERF.canAnimate()) {
+          if (drewStaticFrame) return;
+          drewStaticFrame = true;
+        }
         p.clear();
         p.translate(p.width / 2, p.height / 2);
         let speed = p.map(p.mouseX || p.width / 2, 0, p.width, 0.1, 1.5);
@@ -364,7 +423,7 @@ document.addEventListener('DOMContentLoaded', () => {
           let sx = this.p.map(this.x / this.z, 0, 1, 0, this.p.width);
           let sy = this.p.map(this.y / this.z, 0, 1, 0, this.p.height);
           let r = this.p.map(this.z, 0, this.p.width, 5, 0);
-          this.p.fill(150, 150, 200, 180);
+          this.p.fill(150, 150, 200, 110);
           this.p.noStroke();
           if (r > 0) this.p.ellipse(sx, sy, r, r);
         }
@@ -452,6 +511,308 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('mouseleave', () => setTargetSpeed(0));
     window.addEventListener('blur', () => setTargetSpeed(0));
+  }
+
+  // ------------------------------
+  // 8. Scroll Ruler (HUD progress rail)
+  // ------------------------------
+  function createScrollRuler() {
+    if (document.querySelector('.scroll-ruler')) return;
+
+    const ruler = document.createElement('div');
+    ruler.className = 'scroll-ruler';
+    ruler.setAttribute('aria-hidden', 'true');
+
+    const label = document.createElement('span');
+    label.className = 'scroll-ruler__label';
+    label.textContent = '00 / Home';
+
+    const track = document.createElement('div');
+    track.className = 'scroll-ruler__track';
+
+    const ticks = document.createElement('div');
+    ticks.className = 'scroll-ruler__ticks';
+    const TICK_COUNT = 21;
+    for (let i = 0; i < TICK_COUNT; i += 1) {
+      const tick = document.createElement('span');
+      tick.className = 'scroll-ruler__tick' + (i % 5 === 0 ? ' major' : '');
+      ticks.appendChild(tick);
+    }
+
+    const fill = document.createElement('div');
+    fill.className = 'scroll-ruler__fill';
+
+    const thumb = document.createElement('div');
+    thumb.className = 'scroll-ruler__thumb';
+
+    const percent = document.createElement('span');
+    percent.className = 'scroll-ruler__percent';
+    percent.textContent = '000%';
+
+    track.append(ticks, fill, thumb, percent);
+    ruler.append(label, track);
+    document.body.appendChild(ruler);
+
+    window.requestAnimationFrame(() => ruler.classList.add('is-ready'));
+
+    // Section stops: full list on the home page, a static label elsewhere.
+    const isIndex = !!document.getElementById('home');
+    const isDetail = !!document.querySelector('.project-detail-page-view');
+    const indexStops = [
+      { id: 'home', label: '00 / Home' },
+      ...Object.entries(SECTION_LABELS).map(([id, text]) => ({ id, label: text }))
+    ];
+    const pageLabel = isIndex ? null : (isDetail ? 'Project Detail' : 'Projects / All Work');
+
+    let lastLabel = '';
+    let ticking = false;
+
+    function paintRuler() {
+      ticking = false;
+
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+
+      ruler.style.setProperty('--p', progress.toFixed(4));
+      percent.textContent = `${String(Math.round(progress * 100)).padStart(3, '0')}%`;
+
+      let current = pageLabel;
+      if (isIndex) {
+        const marker = window.innerHeight * 0.35;
+        current = indexStops[0].label;
+        indexStops.forEach((stop) => {
+          const section = document.getElementById(stop.id);
+          if (section && section.getBoundingClientRect().top <= marker) {
+            current = stop.label;
+          }
+        });
+      } else if (isDetail) {
+        const projectTitle = document.querySelector('.project-detail-title');
+        const projectName = projectTitle ? projectTitle.textContent.trim() : '';
+        if (projectName) current = projectName;
+      }
+
+      if (current && current !== lastLabel) {
+        lastLabel = current;
+        label.textContent = current;
+      }
+    }
+
+    function requestPaint() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(paintRuler);
+    }
+
+    window.PCRuler = { update: requestPaint };
+
+    window.addEventListener('scroll', requestPaint, { passive: true });
+    window.addEventListener('resize', requestPaint);
+    window.addEventListener('load', requestPaint);
+
+    if ('ResizeObserver' in window) {
+      new ResizeObserver(requestPaint).observe(document.body);
+    }
+
+    paintRuler();
+  }
+
+  createScrollRuler();
+
+  // ------------------------------
+  // 9. Seamless Keyword Marquee
+  // ------------------------------
+  document.querySelectorAll('.marquee__track').forEach((track) => {
+    const group = track.querySelector('.marquee__group');
+
+    if (!group || reduceMotion || track.children.length > 1) return;
+
+    const clone = group.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    track.appendChild(clone);
+  });
+
+  const marqueeEl = document.querySelector('.marquee');
+  if (marqueeEl && 'IntersectionObserver' in window) {
+    const marqueeObserver = new IntersectionObserver(([entry]) => {
+      marqueeEl.classList.toggle('is-paused', !entry.isIntersecting);
+    }, { threshold: 0 });
+
+    marqueeObserver.observe(marqueeEl);
+  }
+
+  // ------------------------------
+  // 10. Lenis Smooth Scrolling
+  // ------------------------------
+  if (!reduceMotion && typeof Lenis !== 'undefined' && window.matchMedia('(pointer: fine)').matches) {
+    const lenis = new Lenis({
+      duration: 1.1,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      wheelMultiplier: 1,
+      touchMultiplier: 1.2,
+      autoRaf: false
+    });
+
+    window.lenis = lenis;
+
+    const lenisFrame = (time) => {
+      lenis.raf(time);
+      window.requestAnimationFrame(lenisFrame);
+    };
+
+    window.requestAnimationFrame(lenisFrame);
+  }
+
+  // ------------------------------
+  // 11. Magnetic CTA Buttons
+  // ------------------------------
+  if (!reduceMotion && window.matchMedia('(pointer: fine)').matches) {
+    const MAGNET_PULL = 0.28;
+    const MAGNET_MAX = 9;
+
+    document.querySelectorAll('.btn').forEach((btn) => {
+      if (btn.classList.contains('w-full')) return;
+
+      const handleMove = (event) => {
+        const rect = btn.getBoundingClientRect();
+        const relX = event.clientX - (rect.left + rect.width / 2);
+        const relY = event.clientY - (rect.top + rect.height / 2);
+
+        const x = Math.max(-MAGNET_MAX, Math.min(MAGNET_MAX, relX * MAGNET_PULL));
+        const y = Math.max(-MAGNET_MAX, Math.min(MAGNET_MAX, relY * MAGNET_PULL));
+
+        btn.classList.add('magnet-moving');
+        btn.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+      };
+
+      const resetMagnet = () => {
+        btn.classList.remove('magnet-moving');
+        btn.style.translate = '0px 0px';
+      };
+
+      btn.addEventListener('mousemove', handleMove);
+      btn.addEventListener('mouseleave', resetMagnet);
+      btn.addEventListener('blur', resetMagnet);
+    });
+  }
+
+  // ------------------------------
+  // 12. Hero Scroll Parallax
+  // ------------------------------
+  const heroSection = document.getElementById('home');
+  const heroText = heroSection ? heroSection.querySelector('.hero-text-content') : null;
+  const heroVisual = heroSection ? heroSection.querySelector('.hero-visual') : null;
+
+  if (!reduceMotion && heroSection && heroText && heroVisual && window.matchMedia('(pointer: fine)').matches) {
+    heroSection.classList.add('hero-parallax-active');
+    let heroFrame = null;
+
+    const paintHeroParallax = () => {
+      heroFrame = null;
+
+      const heroHeight = Math.max(heroSection.offsetHeight, 1);
+      const y = window.scrollY;
+      const progress = Math.min(1, Math.max(0, y / heroHeight));
+
+      heroText.style.translate = `0 ${(y * 0.06).toFixed(2)}px`;
+      heroVisual.style.translate = `0 ${(y * 0.16).toFixed(2)}px`;
+      heroText.style.opacity = (1 - progress * 0.3).toFixed(3);
+      heroVisual.style.opacity = (1 - progress * 0.2).toFixed(3);
+    };
+
+    const requestHeroParallax = () => {
+      if (heroFrame) return;
+      heroFrame = window.requestAnimationFrame(paintHeroParallax);
+    };
+
+    window.addEventListener('scroll', requestHeroParallax, { passive: true });
+    window.addEventListener('resize', requestHeroParallax);
+    window.addEventListener('load', requestHeroParallax);
+    paintHeroParallax();
+  }
+
+  // ------------------------------
+  // 13. Media Wipe Reveal
+  // ------------------------------
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const MEDIA_SELECTOR = [
+      '.profile-image',
+      '.bento-card img',
+      '.project-split-media > img',
+      '.project-split-media .project-gallery-main'
+    ].join(',');
+
+    // IntersectionObserver measures clipping, so observe the image's
+    // container instead of the clipped image itself.
+    const wipeTargets = new Map();
+
+    const revealMedia = (img) => {
+      img.classList.add('is-wiped');
+    };
+
+    const mediaLoader = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+
+        const trigger = entry.target;
+        mediaLoader.unobserve(trigger);
+
+        (wipeTargets.get(trigger) || []).forEach((img) => {
+          if (!img.complete && img.loading === 'lazy') {
+            img.loading = 'eager';
+          }
+        });
+      });
+    }, { rootMargin: '300px 0px', threshold: 0 });
+
+    const mediaObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+
+        const trigger = entry.target;
+        mediaObserver.unobserve(trigger);
+
+        const images = wipeTargets.get(trigger) || [];
+        wipeTargets.delete(trigger);
+
+        images.forEach((img) => {
+          // Native lazy-loading skips images hidden by clip-path, so request
+          // the image as soon as its container is close to the viewport.
+          if (!img.complete && img.loading === 'lazy') {
+            img.loading = 'eager';
+          }
+
+          if (img.complete && img.naturalWidth > 0) {
+            revealMedia(img);
+          } else {
+            img.addEventListener('load', () => revealMedia(img), { once: true });
+            img.addEventListener('error', () => revealMedia(img), { once: true });
+          }
+        });
+      });
+    }, { threshold: 0.15 });
+
+    const initMediaWipe = (root = document) => {
+      root.querySelectorAll(MEDIA_SELECTOR).forEach((img) => {
+        if (img.dataset.wipeInit === 'true') return;
+        img.dataset.wipeInit = 'true';
+        img.classList.add('media-wipe');
+
+        const trigger = img.parentElement || img;
+
+        if (!wipeTargets.has(trigger)) {
+          wipeTargets.set(trigger, []);
+          mediaLoader.observe(trigger);
+          mediaObserver.observe(trigger);
+        }
+
+        wipeTargets.get(trigger).push(img);
+      });
+    };
+
+    window.PCMedia = { refresh: initMediaWipe };
+    initMediaWipe();
   }
 
 });

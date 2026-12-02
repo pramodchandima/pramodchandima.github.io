@@ -36,7 +36,15 @@ function setupSharedHeader() {
       if (target) {
         event.preventDefault();
         closeMenu();
-        window.scrollTo({ top: target.getBoundingClientRect().top + window.scrollY - 80, behavior: 'smooth' });
+
+        const targetTop = target.getBoundingClientRect().top + window.scrollY - 80;
+
+        if (window.lenis && typeof window.lenis.scrollTo === 'function') {
+          window.lenis.scrollTo(targetTop, { duration: 1.1 });
+        } else {
+          window.scrollTo({ top: targetTop, behavior: 'smooth' });
+        }
+
         history.pushState(null, null, targetId);
       }
     });

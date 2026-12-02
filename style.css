@@ -17,7 +17,7 @@
   --border-light: rgba(255, 255, 255, 0.1);
   --shadow-sm: 0 0 15px rgba(6, 182, 212, 0.2);
   --shadow-md: 0 0 30px rgba(6, 182, 212, 0.4);
-  --nav-bg: rgba(15, 23, 42, 0.8);
+  --nav-bg: rgba(15, 23, 42, 0.94);
   --footer-bg: #020617;
   --input-bg: #1e293b;
   --pattern-opacity: 0.1;
@@ -464,7 +464,6 @@ img {
   width: 100%;
   z-index: 100;
   background: var(--nav-bg);
-  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-light);
   padding: 1rem 0;
   transition: all 0.3s ease;
@@ -728,8 +727,7 @@ img {
     right: -100%;
     width: 70%;
     height: 100vh;
-    background: rgba(15, 23, 42, 0.95);
-    backdrop-filter: blur(15px);
+    background: rgba(15, 23, 42, 0.98);
     flex-direction: column;
     justify-content: flex-start;
     gap: 0.15rem;
@@ -910,12 +908,10 @@ section {
 
 /* --- Common Bento Card Styles --- */
 .bento-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.85) 100%);
+  background: linear-gradient(135deg, rgba(30, 41, 59, 0.92) 0%, rgba(15, 23, 42, 0.96) 100%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 0;
   padding: 1.75rem;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 10px 30px -10px rgba(2, 6, 23, 0.5);
   transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
     border-color 0.35s ease,
@@ -1289,8 +1285,7 @@ section {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(3px);
+  background: rgba(15, 23, 42, 0.78);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1606,10 +1601,8 @@ a.project-card:focus-visible {
 
 .project-detail-panel {
   padding: 1.25rem;
-  background: var(--card-bg);
+  background: rgba(15, 23, 42, 0.92);
   border: 1px solid var(--border-light);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   transition: border-color 0.3s ease, transform 0.3s ease;
 }
 
@@ -2329,6 +2322,202 @@ footer {
   animation: heroRise 1s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* 5. HUD scroll ruler (progress rail) */
+.scroll-ruler {
+  position: fixed;
+  top: 50%;
+  right: 14px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.scroll-ruler.is-ready {
+  opacity: 1;
+}
+
+.scroll-ruler__label,
+.scroll-ruler__percent {
+  color: rgba(148, 163, 184, 0.75);
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-weight: 600;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.scroll-ruler__label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+}
+
+.scroll-ruler__track {
+  position: relative;
+  width: 14px;
+  height: 44vh;
+  min-height: 200px;
+  max-height: 420px;
+}
+
+.scroll-ruler__track::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(148, 163, 184, 0.18);
+  transform: translateX(-50%);
+}
+
+.scroll-ruler__ticks {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scroll-ruler__tick {
+  width: 6px;
+  height: 1px;
+  background: rgba(148, 163, 184, 0.35);
+}
+
+.scroll-ruler__tick.major {
+  width: 12px;
+  background: rgba(148, 163, 184, 0.6);
+}
+
+.scroll-ruler__fill {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: calc(var(--p, 0) * 100%);
+  background: linear-gradient(180deg, rgba(6, 182, 212, 0.25), var(--neon-cyan));
+  transform: translateX(-50%);
+  box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+}
+
+.scroll-ruler__thumb {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--p, 0) * 100%);
+  width: 7px;
+  height: 7px;
+  background: var(--neon-cyan);
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 12px rgba(6, 182, 212, 0.9);
+}
+
+.scroll-ruler__percent {
+  position: absolute;
+  left: 50%;
+  bottom: -1.55rem;
+  transform: translateX(-50%);
+  font-size: 0.56rem;
+  letter-spacing: 0.12em;
+  color: rgba(6, 182, 212, 0.85);
+}
+
+@media (max-width: 1300px), (pointer: coarse) {
+  .scroll-ruler {
+    display: none;
+  }
+}
+
+/* 6. Keyword marquee */
+.marquee {
+  position: relative;
+  overflow: hidden;
+  padding: 1.05rem 0;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.35), rgba(2, 6, 23, 0.6), rgba(15, 23, 42, 0.35));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+}
+
+.marquee__track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+  will-change: transform;
+}
+
+.marquee:hover .marquee__track,
+.marquee.is-paused .marquee__track,
+html.is-low-power .marquee__track,
+html.is-page-hidden .marquee__track {
+  animation-play-state: paused;
+}
+
+.marquee__group {
+  display: flex;
+  align-items: center;
+  gap: 2.2rem;
+  padding-right: 2.2rem;
+  white-space: nowrap;
+}
+
+.marquee__group > span:not(.marquee__sep) {
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(203, 213, 225, 0.72);
+}
+
+.marquee__sep {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 auto;
+  background: var(--neon-cyan);
+  transform: rotate(45deg);
+  opacity: 0.75;
+  box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+}
+
+@keyframes marquee-scroll {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* 7. Lenis smooth-scroll base */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
 /* Accessibility: no motion */
 @media (prefers-reduced-motion: reduce) {
   .reveal,
@@ -2350,6 +2539,14 @@ footer {
     animation: none;
   }
 
+  .scroll-ruler {
+    transition: none;
+  }
+
+  .marquee__track {
+    animation: none;
+  }
+
   .bento-card::before,
   .bento-card:hover::before,
   .bento-card:hover .project-content h3,
@@ -2360,4 +2557,40 @@ footer {
   .related-project-card:hover h3 {
     transform: none;
   }
+}
+
+/* 8. Magnetic CTA buttons */
+.btn {
+  translate: 0 0;
+}
+
+@media (pointer: fine) {
+  .btn.magnet-moving {
+    transition: transform 0.3s ease,
+      background 0.3s ease,
+      box-shadow 0.3s ease,
+      color 0.3s ease,
+      border-color 0.3s ease;
+  }
+}
+
+/* 9. Hero scroll parallax */
+.hero-parallax-active .hero-text-content,
+.hero-parallax-active .hero-visual {
+  will-change: translate, opacity;
+}
+
+/* 10. Media wipe reveal */
+.media-wipe {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.9s cubic-bezier(0.77, 0, 0.18, 1);
+}
+
+.media-wipe.is-wiped {
+  clip-path: inset(0 0 0 0);
+}
+
+/* 11. Low-power state */
+html.is-low-power .profile-image-container {
+  animation: none;
 }
