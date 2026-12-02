@@ -280,6 +280,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (el.dataset.revealInit === 'true') return;
       el.dataset.revealInit = 'true';
 
+      // Split headings run their own letter animation.
+      if (el.dataset.split === 'true') return;
+
       // Cards inside the horizontal Featured Works carousel are not all
       // inside the viewport, so an IntersectionObserver would leave the
       // off-screen ones hidden. Let them render normally.
@@ -300,16 +303,121 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ------------------------------
+  // 4b. ArtCraft-style split text reveal
+  // ------------------------------
+  const SPLIT_SELECTOR = '.hero h1, .section-title, .project-detail-title, .project-section-title';
+
+  const splitObserver = ('IntersectionObserver' in window)
+    ? new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-split-in');
+          splitObserver.unobserve(entry.target);
+        });
+      }, { threshold: 0.18, rootMargin: '0px 0px -8% 0px' })
+    : null;
+
+  function buildSplitContent(node, counter) {
+    const frag = document.createDocumentFragment();
+
+    node.childNodes.forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const parts = (child.nodeValue || '').replace(/\s+/g, ' ').split(/(\s+)/);
+        parts.forEach((part) => {
+          if (!part) return;
+
+          if (/^\s+$/.test(part)) {
+            frag.appendChild(document.createTextNode(' '));
+            return;
+          }
+
+          const word = document.createElement('span');
+          word.className = 'split-word';
+          word.setAttribute('aria-hidden', 'true');
+
+          Array.from(part).forEach((char) => {
+            const charEl = document.createElement('span');
+            charEl.className = 'split-char';
+            charEl.style.setProperty('--i', counter.i);
+            charEl.textContent = char;
+            counter.i += 1;
+            word.appendChild(charEl);
+          });
+
+          frag.appendChild(word);
+        });
+        return;
+      }
+
+      if (child.nodeName === 'BR') {
+        frag.appendChild(document.createElement('br'));
+        return;
+      }
+
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        const clone = child.cloneNode(false);
+        clone.appendChild(buildSplitContent(child, counter));
+        frag.appendChild(clone);
+      }
+    });
+
+    return frag;
+  }
+
+  function initSplitText() {
+    if (reduceMotion || !splitObserver) return;
+
+    document.querySelectorAll(SPLIT_SELECTOR).forEach((el) => {
+      if (el.dataset.splitInit === 'true') return;
+      el.dataset.splitInit = 'true';
+      el.dataset.split = 'true';
+
+      const accessibleText = el.innerText.replace(/\s+/g, ' ').trim();
+      if (!accessibleText) return;
+
+      el.setAttribute('aria-label', accessibleText);
+      el.replaceChildren(buildSplitContent(el, { i: 0 }));
+
+      if (el.classList.contains('section-title')) {
+        el.classList.add('title-split');
+      }
+
+      const isHero = !!el.closest('.hero');
+      const inView = el.getBoundingClientRect().top < window.innerHeight * 0.92;
+
+      if (isHero || inView) {
+        window.setTimeout(() => el.classList.add('is-split-in'), isHero ? 420 : 120);
+      } else {
+        splitObserver.observe(el);
+      }
+    });
+  }
+
+  window.PCSplit = { refresh: initSplitText };
+
   // Manual re-scan hook (used after async content injection).
   window.PCReveal = { refresh: initReveal };
 
+  initSplitText();
   initReveal();
+
+  // Pause the hero's continuous glow while it is off-screen.
+  const heroHome = document.getElementById('home');
+  if (heroHome && 'IntersectionObserver' in window) {
+    const heroObserver = new IntersectionObserver(([entry]) => {
+      document.documentElement.classList.toggle('is-hero-offscreen', !entry.isIntersecting);
+    }, { threshold: 0 });
+
+    heroObserver.observe(heroHome);
+  }
 
   // Re-scan when project-detail.js injects its component markup.
   const detailContent = document.getElementById('projectDetailContent');
   if (detailContent) {
     let refreshTimer;
     const detailObserver = new MutationObserver(() => {
+      if (window.PCSplit) window.PCSplit.refresh();
       clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
         window.PCReveal.refresh();
@@ -525,7 +633,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const label = document.createElement('span');
     label.className = 'scroll-ruler__label';
-    label.textContent = '00 / Home';
+
+    const setRulerLabel = (text) => {
+      label.textContent = '';
+      Array.from(text).forEach((char, index) => {
+        const letter = document.createElement('span');
+        letter.className = 'scroll-ruler__char';
+        letter.style.setProperty('--i', index);
+        letter.textContent = char === ' ' ? '\u00A0' : char;
+        label.appendChild(letter);
+      });
+    };
+
+    setRulerLabel('00 / Home');
 
     const track = document.createElement('div');
     track.className = 'scroll-ruler__track';
@@ -594,7 +714,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (current && current !== lastLabel) {
         lastLabel = current;
-        label.textContent = current;
+        setRulerLabel(current);
       }
     }
 

@@ -2528,3 +2528,84 @@ html.lenis body {
 html.is-low-power .profile-image-container {
   animation: none;
 }
+
+html.is-low-power .neon-text {
+  animation: none;
+  text-shadow: 0 0 8px var(--neon-cyan);
+}
+
+html.is-hero-offscreen .neon-text,
+html.is-hero-offscreen .profile-image-container {
+  animation-play-state: paused;
+}
+
+/* 12. Split-text reveal (ArtCraft-style) */
+.split-word {
+  display: inline-block;
+}
+
+.split-char {
+  display: inline-block;
+  translate: 0 0.45em;
+  opacity: 0;
+  transition: translate 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.5s ease;
+  transition-delay: calc(var(--i, 0) * 22ms);
+}
+
+.is-split-in .split-char {
+  translate: 0 0;
+  opacity: 1;
+}
+
+.title-split {
+  filter: blur(5px);
+  transition: filter 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.title-split.is-split-in {
+  filter: none;
+}
+
+.section-title.title-split::after {
+  transform: scaleX(0);
+}
+
+.section-title.title-split.is-split-in::after {
+  transform: scaleX(1);
+}
+
+/* 13. Ruler label letter stagger */
+.scroll-ruler__char {
+  display: inline-block;
+  animation: ruler-char-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+
+@keyframes ruler-char-in {
+  from {
+    opacity: 0;
+    translate: 0 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .split-char {
+    translate: 0 0;
+    opacity: 1;
+    transition: none;
+  }
+
+  .title-split {
+    filter: none;
+    transition: none;
+  }
+
+  .section-title.title-split::after {
+    transform: scaleX(1);
+  }
+
+  .scroll-ruler__char {
+    animation: none;
+  }
+}
