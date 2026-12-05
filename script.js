@@ -394,6 +394,90 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function initSectionRail() {
+    const sections = Array.from(document.querySelectorAll('main section:not(.hero)'))
+      .map((section) => ({ section, title: section.querySelector('.section-title') }))
+      .filter((item) => item.title);
+    if (!sections.length) return;
+
+    const rail = document.createElement('nav');
+    rail.className = 'section-rail';
+    rail.setAttribute('aria-label', 'Page sections');
+    const links = sections.map(({ section, title }) => {
+      const link = document.createElement('a');
+      link.className = 'section-rail__link';
+      link.href = `#${section.id}`;
+      link.textContent = title.getAttribute('aria-label') || title.textContent.replace(/\s+/g, ' ').trim();
+      link.addEventListener('click', (event) => {
+        event.preventDefault();
+        section.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
+        history.replaceState(null, '', `#${section.id}`);
+      });
+      rail.appendChild(link);
+      return { section, title, link, label: link.textContent };
+    });
+    document.body.appendChild(rail);
+
+    const flyer = document.createElement('div');
+    flyer.className = 'section-rail__flyer';
+    flyer.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(flyer);
+
+    let frame = null;
+    const update = () => {
+      frame = null;
+      const viewport = window.innerHeight || 1;
+      let active = null;
+      let activeProgress = 0;
+      links.forEach((item) => {
+        const sectionTop = item.section.getBoundingClientRect().top;
+        const progress = reduceMotion ? 1 : Math.min(1, Math.max(0, (viewport - sectionTop) / (viewport * 0.82)));
+        if (sectionTop < viewport * 0.98 && sectionTop > -item.section.offsetHeight * 0.7) active = item;
+        if (active === item) activeProgress = progress;
+        item.link.classList.toggle('is-current', active === item);
+      });
+
+      if (!active || activeProgress >= 1 || reduceMotion) {
+        flyer.classList.remove('is-flying');
+        links.forEach((item) => {
+          item.title.style.visibility = '';
+          item.link.style.visibility = '';
+        });
+        return;
+      }
+
+      const from = active.link.getBoundingClientRect();
+      const to = active.title.getBoundingClientRect();
+      const amount = Math.max(0, activeProgress);
+      const fromStyle = getComputedStyle(active.link);
+      const toStyle = getComputedStyle(active.title);
+      const fromSpacing = parseFloat(fromStyle.letterSpacing) || 0;
+      const toSpacing = parseFloat(toStyle.letterSpacing) || 0;
+      flyer.textContent = active.label;
+      flyer.style.left = `${from.left + (to.left - from.left) * amount}px`;
+      flyer.style.top = `${from.top + (to.top - from.top) * amount}px`;
+      flyer.style.width = `${from.width + (to.width - from.width) * amount}px`;
+      flyer.style.height = `${from.height + (to.height - from.height) * amount}px`;
+      flyer.style.fontSize = `${parseFloat(fromStyle.fontSize) + (parseFloat(toStyle.fontSize) - parseFloat(fromStyle.fontSize)) * amount}px`;
+      flyer.style.letterSpacing = `${fromSpacing + (toSpacing - fromSpacing) * amount}px`;
+      flyer.classList.add('is-flying');
+      active.title.style.visibility = 'hidden';
+      active.link.style.visibility = 'hidden';
+      links.forEach((item) => {
+        if (item !== active) {
+          item.title.style.visibility = '';
+          item.link.style.visibility = '';
+        }
+      });
+    };
+    const requestUpdate = () => {
+      if (frame === null) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate, { passive: true });
+  }
+
   window.PCSplit = { refresh: initSplitText };
 
   // Manual re-scan hook (used after async content injection).
@@ -401,6 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   initSplitText();
   initReveal();
+  initSectionRail();
 
   // Pause the hero's continuous glow while it is off-screen.
   const heroHome = document.getElementById('home');
