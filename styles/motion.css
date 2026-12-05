@@ -356,7 +356,8 @@ html.is-hero-offscreen .profile-image-container {
   display: inline-block;
   translate: 0 0.45em;
   opacity: 0;
-  transition: translate 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+  /* Use a monotonic ease-out so characters settle without a tiny rebound. */
+  transition: translate 0.8s cubic-bezier(0.16, 1, 0.3, 1),
     opacity 0.5s ease;
   transition-delay: calc(var(--i, 0) * 22ms);
 }
