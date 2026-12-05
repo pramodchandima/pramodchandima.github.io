@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Portfolio Website - Pramod Chandima
  * Features: Web3Forms Contact Handling, Scroll Reveal Engine,
  * Three.js & p5.js Visuals, Featured Works Carousel
@@ -471,7 +471,7 @@ document.addEventListener('DOMContentLoaded', () => {
       window.requestAnimationFrame(animateThree);
 
       if (!PERF.canAnimate()) return;
-      if (timestamp - lastThreeFrame < 1000 / 30) return;
+      if (timestamp - lastThreeFrame < 1000 / 24) return;
       lastThreeFrame = timestamp;
 
       const time = Date.now() * 0.00005;
@@ -501,7 +501,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let canvas = p.createCanvas(p.windowWidth, p.windowHeight);
         canvas.parent(p5Container);
         p.pixelDensity(1);
-        p.frameRate(30);
+        p.frameRate(24);
         for (let i = 0; i < BG.stars; i++) stars.push(new Star(p));
       };
       p.draw = () => {
