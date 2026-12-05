@@ -41,10 +41,18 @@ A copy of my CV is available in `images/Pramod Chandima CV.pdf`.
 
 ## Running the Site
 
-It's a static site — no build step. Open `index.html` in a browser, or serve locally:
+It's a static site — no build step. Serve the site over HTTP because shared fragments are loaded with `fetch()`; opening `index.html` directly as a `file://` URL will not load those fragments:
 
 ```bash
 python -m http.server 8000
 ```
 
 Then visit `http://localhost:8000`.
+
+## Code Structure
+
+- `projects-data.js` stores project content shared by every project view.
+- `project-components.js` renders the featured, catalog, related, and detail project markup.
+- `service-cards.js` renders the service list from a single data array.
+- `script.js` contains shared reveal and motion setup; independent interactions are kept in feature scripts such as `section-rail.js`, `scroll-ruler.js`, and `media-reveal.js`.
+- `style.css` is the stylesheet entry point and imports the ordered files in `styles/`.
