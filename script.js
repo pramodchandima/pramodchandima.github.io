@@ -43,7 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Basic Client-side Validation
       if (!name || !email || !message) {
-        showFeedback('âš ï¸ Please fill in all required fields.', 'error');
+        showFeedback('Ã¢Å¡Â Ã¯Â¸Â Please fill in all required fields.', 'error');
         return;
       }
 
@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const result = await response.json();
 
         if (response.ok && result.success) {
-          showFeedback(`âœ… Thanks ${name}! Your message has been sent successfully.`, 'success');
+          showFeedback(`Ã¢Å“â€¦ Thanks ${name}! Your message has been sent successfully.`, 'success');
           contactForm.reset();
         } else {
           throw new Error(result.message || 'Submission failed');
@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       } catch (error) {
         console.error('Form submission error:', error);
-        showFeedback('âŒ Oops! Something went wrong. Please try again later.', 'error');
+        showFeedback('Ã¢ÂÅ’ Oops! Something went wrong. Please try again later.', 'error');
       } finally {
         submitBtn.disabled = false;
         submitBtn.innerHTML = originalBtnText;
@@ -113,7 +113,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const downloadBtn = document.getElementById('downloadCV');
   if (downloadBtn) {
     downloadBtn.addEventListener('click', () => {
-      showFeedback('âœ… CV download started!', 'success');
+      showFeedback('Ã¢Å“â€¦ CV download started!', 'success');
     });
   }
 
@@ -407,14 +407,25 @@ document.addEventListener('DOMContentLoaded', () => {
       const link = document.createElement('a');
       link.className = 'section-rail__link';
       link.href = `#${section.id}`;
-      link.textContent = title.getAttribute('aria-label') || title.textContent.replace(/\s+/g, ' ').trim();
+      const label = title.getAttribute('aria-label') || title.textContent.replace(/\s+/g, ' ').trim();
+      link.setAttribute('aria-label', label);
+      Array.from(label).forEach((character) => {
+        if (/\s/.test(character)) {
+          link.appendChild(document.createTextNode(' '));
+          return;
+        }
+        const letter = document.createElement('span');
+        letter.className = 'section-rail__letter';
+        letter.textContent = character;
+        link.appendChild(letter);
+      });
       link.addEventListener('click', (event) => {
         event.preventDefault();
         section.scrollIntoView({ behavior: reduceMotion ? 'instant' : 'smooth', block: 'start' });
         history.replaceState(null, '', `#${section.id}`);
       });
       rail.appendChild(link);
-      return { section, title, link, label: link.textContent };
+      return { section, title, link, label };
     });
     document.body.appendChild(rail);
 
@@ -424,6 +435,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.appendChild(flyer);
 
     let frame = null;
+    let flyerLabel = '';
+    let flyerItem = null;
+    const cubic = (p0, p1, p2, p3, t) => {
+      const u = 1 - t;
+      return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3;
+    };
     const update = () => {
       frame = null;
       const viewport = window.innerHeight || 1;
@@ -442,24 +459,44 @@ document.addEventListener('DOMContentLoaded', () => {
         links.forEach((item) => {
           item.title.style.visibility = '';
           item.link.style.visibility = '';
+          item.title.classList.remove('is-rail-target');
         });
         return;
       }
 
+      if (flyerItem !== active || flyerLabel !== active.label) {
+        const word = document.createElement('span');
+        word.className = 'section-rail__flyer-word';
+        word.textContent = active.label;
+        flyer.replaceChildren(word);
+        flyerLabel = active.label;
+        flyerItem = active;
+      }
+
+      active.title.classList.add('is-rail-target');
+      const word = flyer.firstElementChild;
       const from = active.link.getBoundingClientRect();
       const to = active.title.getBoundingClientRect();
-      const amount = Math.max(0, activeProgress);
       const fromStyle = getComputedStyle(active.link);
       const toStyle = getComputedStyle(active.title);
-      const fromSpacing = parseFloat(fromStyle.letterSpacing) || 0;
-      const toSpacing = parseFloat(toStyle.letterSpacing) || 0;
-      flyer.textContent = active.label;
-      flyer.style.left = `${from.left + (to.left - from.left) * amount}px`;
-      flyer.style.top = `${from.top + (to.top - from.top) * amount}px`;
-      flyer.style.width = `${from.width + (to.width - from.width) * amount}px`;
-      flyer.style.height = `${from.height + (to.height - from.height) * amount}px`;
-      flyer.style.fontSize = `${parseFloat(fromStyle.fontSize) + (parseFloat(toStyle.fontSize) - parseFloat(fromStyle.fontSize)) * amount}px`;
-      flyer.style.letterSpacing = `${fromSpacing + (toSpacing - fromSpacing) * amount}px`;
+      const edgeX = window.innerWidth - 18;
+      const progress = Math.max(0, activeProgress);
+      const startX = from.left + from.width / 2;
+      const startY = from.top + from.height / 2;
+      const endX = to.left + to.width / 2;
+      const endY = to.top + to.height / 2;
+      const x = cubic(startX, edgeX, edgeX - 20, endX, progress);
+      const y = cubic(startY, startY - viewport * 0.35, endY + 30, endY, progress);
+      const startSize = parseFloat(fromStyle.fontSize) || 12;
+      const endSize = parseFloat(toStyle.fontSize) || startSize;
+      const startSpacing = parseFloat(fromStyle.letterSpacing) || 0;
+      const endSpacing = parseFloat(toStyle.letterSpacing) || 0;
+      word.style.left = `${x}px`;
+      word.style.top = `${y}px`;
+      word.style.width = `${from.width + (to.width - from.width) * progress}px`;
+      word.style.height = `${from.height + (to.height - from.height) * progress}px`;
+      word.style.fontSize = `${startSize + (endSize - startSize) * progress}px`;
+      word.style.letterSpacing = `${startSpacing + (endSpacing - startSpacing) * progress}px`;
       flyer.classList.add('is-flying');
       active.title.style.visibility = 'hidden';
       active.link.style.visibility = 'hidden';
@@ -467,6 +504,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (item !== active) {
           item.title.style.visibility = '';
           item.link.style.visibility = '';
+          item.title.classList.remove('is-rail-target');
         }
       });
     };

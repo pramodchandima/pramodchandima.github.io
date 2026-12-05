@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   /* Neon Palette */
   --neon-cyan: #06b6d4;
   --neon-purple: #a855f7;
@@ -2579,25 +2579,30 @@ html.is-hero-offscreen .profile-image-container {
 .section-rail {
   position: fixed;
   z-index: 80;
-  right: clamp(1rem, 3.8vw, 4.5rem);
-  bottom: clamp(1.25rem, 4vh, 3rem);
+  right: clamp(0.9rem, 2.4vw, 2.2rem);
+  bottom: clamp(1rem, 3vh, 2rem);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.18rem;
-  max-width: min(17rem, 40vw);
+  gap: 0.1rem;
+  max-width: min(18rem, 42vw);
   text-align: right;
+  pointer-events: none;
 }
 
 .section-rail__link {
-  color: var(--text-secondary);
-  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.42);
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.25;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
   text-decoration: none;
   text-transform: uppercase;
   transition: color 0.25s ease, opacity 0.2s ease;
+}
+
+.section-rail__letter {
+  display: inline-block;
 }
 
 .section-rail__link:hover,
@@ -2607,8 +2612,19 @@ html.is-hero-offscreen .profile-image-container {
 
 .section-rail__flyer {
   position: fixed;
+  inset: 0;
   z-index: 81;
   display: none;
+  pointer-events: none;
+}
+
+.section-rail__flyer.is-flying {
+  display: block;
+}
+
+.section-rail__flyer-word {
+  position: absolute;
+  display: flex;
   align-items: center;
   justify-content: center;
   color: var(--text-primary);
@@ -2616,13 +2632,16 @@ html.is-hero-offscreen .profile-image-container {
   line-height: 1.15;
   text-align: center;
   text-transform: uppercase;
-  pointer-events: none;
   white-space: nowrap;
-  will-change: left, top, width, height, font-size;
+  translate: -50% -50%;
+  will-change: left, top, width, height, font-size, letter-spacing;
 }
 
-.section-rail__flyer.is-flying {
-  display: flex;
+.section-title.is-rail-target .split-char {
+  opacity: 1;
+  rotate: 0deg;
+  translate: 0 0;
+  transition: none;
 }
 
 @media (max-width: 700px) {
