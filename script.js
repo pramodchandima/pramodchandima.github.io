@@ -375,6 +375,46 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (aiChatWidget && aiChatToggle && aiChatForm && aiChatInput && aiChatMessages) {
     const WORKER_URL = 'https://pramod-bot.pramodfernando49.workers.dev';
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ghostIcon = aiChatToggle.querySelector('.chat-icon-open');
+
+    // Turn the ghost toward the pointer, then let it face forward when idle.
+    if (ghostIcon && !prefersReducedMotion) {
+      let lookTimer;
+      window.addEventListener('pointermove', (event) => {
+        const rect = ghostIcon.getBoundingClientRect();
+        const ghostCenter = rect.left + rect.width / 2;
+        const distance = event.clientX - ghostCenter;
+        const gaze = Math.max(-8, Math.min(8, distance * 0.035));
+        ghostIcon.style.setProperty('--ghost-gaze-x', `${gaze}px`);
+
+        window.clearTimeout(lookTimer);
+        lookTimer = window.setTimeout(() => {
+          ghostIcon.style.setProperty('--ghost-gaze-x', '0px');
+        }, 900);
+      }, { passive: true });
+    }
+
+    // Let the assistant drift to a new, safe spot in the viewport from time to time.
+    const moveAssistant = () => {
+      if (prefersReducedMotion || aiChatWidget.classList.contains('active') || aiChatToggle.matches(':hover, :focus-within')) return;
+
+      const edge = 20;
+      const buttonSize = aiChatToggle.offsetWidth || 56;
+      const maxX = Math.max(edge, window.innerWidth - buttonSize - edge);
+      const maxY = Math.max(edge, window.innerHeight - buttonSize - edge);
+      const x = edge + Math.random() * Math.max(0, maxX - edge);
+      const y = edge + Math.random() * Math.max(0, maxY - edge);
+
+      aiChatToggle.style.setProperty('--assistant-x', `${x}px`);
+      aiChatToggle.style.setProperty('--assistant-y', `${y}px`);
+    };
+
+    if (!prefersReducedMotion) {
+      moveAssistant();
+      window.setInterval(moveAssistant, 6500);
+      window.addEventListener('resize', moveAssistant);
+    }
 
     const toggleChat = () => {
       const isActive = aiChatWidget.classList.toggle('active');

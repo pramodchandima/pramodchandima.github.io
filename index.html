@@ -416,9 +416,13 @@
   <!-- Floating AI Assistant Widget -->
   <div class="ai-chat-widget" id="aiChatWidget">
     <button class="ai-chat-toggle" id="aiChatToggle" aria-label="Open Chat Assistant">
-      <i class="fas fa-comment-alt chat-icon-open"></i>
+      <svg class="chat-icon-open" viewBox="0 0 100 110" aria-hidden="true" focusable="false">
+        <path class="ghost-body" d="M50 4C26 4 13 23 13 49c0 11-5 21-10 29-5 8 1 14 10 12l12-4c-1 13 8 20 17 13l9-8c5 9 14 10 20 2l6-8c10 4 17-2 16-13l-2-30C89 19 74 4 50 4Z" />
+        <ellipse class="ghost-eye" cx="39" cy="43" rx="5.5" ry="9" />
+        <ellipse class="ghost-eye" cx="62" cy="43" rx="5.5" ry="9" />
+      </svg>
       <i class="fas fa-times chat-icon-close"></i>
-      <span class="chat-toggle-text">Ask Assistant</span>
+      <span class="chat-toggle-hint" aria-hidden="true">Ask me anything</span>
     </button>
 
     <div class="ai-chat-window" id="aiChatWindow">
