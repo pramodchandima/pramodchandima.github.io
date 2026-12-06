@@ -377,21 +377,23 @@ document.addEventListener('DOMContentLoaded', () => {
     const WORKER_URL = 'https://pramod-bot.pramodfernando49.workers.dev';
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ghostIcon = aiChatToggle.querySelector('.chat-icon-open');
+    const chatHint = aiChatToggle.querySelector('.chat-toggle-hint');
 
-    // Turn the ghost toward the pointer, then let it face forward when idle.
+    // Keep the ghost's eyes following the pointer in both directions.
     if (ghostIcon && !prefersReducedMotion) {
-      let lookTimer;
       window.addEventListener('pointermove', (event) => {
         const rect = ghostIcon.getBoundingClientRect();
-        const ghostCenter = rect.left + rect.width / 2;
-        const distance = event.clientX - ghostCenter;
-        const gaze = Math.max(-8, Math.min(8, distance * 0.035));
-        ghostIcon.style.setProperty('--ghost-gaze-x', `${gaze}px`);
+        const ghostCenterX = rect.left + rect.width / 2;
+        const ghostCenterY = rect.top + rect.height / 2;
+        const gazeX = Math.max(-9, Math.min(9, (event.clientX - ghostCenterX) * 0.045));
+        const gazeY = Math.max(-6, Math.min(6, (event.clientY - ghostCenterY) * 0.04));
+        ghostIcon.style.setProperty('--ghost-gaze-x', `${gazeX}px`);
+        ghostIcon.style.setProperty('--ghost-gaze-y', `${gazeY}px`);
+      }, { passive: true });
 
-        window.clearTimeout(lookTimer);
-        lookTimer = window.setTimeout(() => {
-          ghostIcon.style.setProperty('--ghost-gaze-x', '0px');
-        }, 900);
+      window.addEventListener('pointerleave', () => {
+        ghostIcon.style.setProperty('--ghost-gaze-x', '0px');
+        ghostIcon.style.setProperty('--ghost-gaze-y', '0px');
       }, { passive: true });
     }
 
@@ -403,17 +405,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const buttonSize = aiChatToggle.offsetWidth || 56;
       const maxX = Math.max(edge, window.innerWidth - buttonSize - edge);
       const maxY = Math.max(edge, window.innerHeight - buttonSize - edge);
-      const bandX = Math.min(window.innerWidth * 0.18, 120);
-      const bandY = Math.min(window.innerHeight * 0.18, 100);
+      const bandX = Math.min(window.innerWidth * 0.3, 280);
+      const bandY = Math.min(window.innerHeight * 0.3, 220);
       const x = Math.random() < 0.5
-        ? edge + Math.random() * bandX
-        : maxX - Math.random() * bandX;
+        ? edge + Math.random() * Math.min(bandX, Math.max(0, maxX / 2 - edge))
+        : maxX - Math.random() * Math.min(bandX, Math.max(0, maxX / 2 - edge));
       const y = Math.random() < 0.5
-        ? edge + Math.random() * bandY
-        : maxY - Math.random() * bandY;
+        ? edge + Math.random() * Math.min(bandY, Math.max(0, maxY / 2 - edge))
+        : maxY - Math.random() * Math.min(bandY, Math.max(0, maxY / 2 - edge));
 
       aiChatToggle.style.setProperty('--assistant-x', `${x}px`);
       aiChatToggle.style.setProperty('--assistant-y', `${y}px`);
+      if (chatHint) chatHint.classList.toggle('hint-right', x + buttonSize / 2 < window.innerWidth / 2);
     };
 
     if (!prefersReducedMotion) {

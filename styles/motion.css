@@ -560,8 +560,8 @@ html.is-hero-offscreen .profile-image-container {
 
 .ghost-eye {
   fill: #080b12;
-  translate: var(--ghost-gaze-x, 0px) 0;
-  transition: translate 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+  translate: var(--ghost-gaze-x, 0px) var(--ghost-gaze-y, 0px);
+  transition: translate 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .chat-toggle-hint {
@@ -573,13 +573,21 @@ html.is-hero-offscreen .profile-image-container {
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.96);
   color: var(--text-primary);
+  font-family: 'Inter', 'Poppins', sans-serif;
   font-size: 0.82rem;
-  font-weight: 500;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3), inset 0 0 0 1px rgba(6, 182, 212, 0.18);
   opacity: 0;
   pointer-events: none;
   transform: translate(0.35rem, -50%);
   transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.chat-toggle-hint.hint-right {
+  right: auto;
+  left: calc(100% + 0.4rem);
+  transform: translate(-0.35rem, -50%);
 }
 
 .ai-chat-toggle:hover .chat-toggle-hint,
@@ -747,7 +755,9 @@ html.is-hero-offscreen .profile-image-container {
   padding: 1rem;
   overflow-y: auto;
   overflow-x: hidden;
-  overscroll-behavior-y: contain;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
@@ -770,15 +780,16 @@ html.is-hero-offscreen .profile-image-container {
 .chat-msg {
   display: flex;
   max-width: 94%;
+  width: fit-content;
   flex: 0 0 auto;
 }
 
 .chat-msg.user {
-  margin-left: auto;
+  align-self: flex-end;
 }
 
 .chat-msg.bot {
-  margin-right: auto;
+  align-self: flex-start;
 }
 
 .msg-bubble {
@@ -786,6 +797,9 @@ html.is-hero-offscreen .profile-image-container {
   border-radius: 1.1rem 1.1rem 1.1rem 0.4rem;
   word-break: break-word;
   overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.55;
   box-shadow: 0 3px 12px rgba(0, 0, 0, 0.12);
 }
 
