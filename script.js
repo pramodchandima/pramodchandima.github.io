@@ -484,6 +484,12 @@ document.addEventListener('DOMContentLoaded', () => {
       appendMessage('user', div.innerHTML);
       aiChatInput.value = '';
 
+      // Keep simple greetings warm and brief instead of returning the full portfolio overview.
+      if (/^(hi|hello|hey|hiya|good morning|good afternoon|good evening)[!,.\s]*$/i.test(text)) {
+        appendMessage('bot', 'Hi! How can I help you?');
+        return;
+      }
+
       // Disable inputs while waiting
       aiChatInput.disabled = true;
       const sendBtn = aiChatForm.querySelector('button[type="submit"]');
@@ -502,7 +508,9 @@ document.addEventListener('DOMContentLoaded', () => {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ message: text }),
+          body: JSON.stringify({
+            message: `Answer only the user's specific question in one concise paragraph. Do not add unrelated portfolio summaries, skills, projects, availability, or contact details. If the user is only greeting you, reply with one brief greeting. User's question: ${text}`
+          }),
         });
 
         const data = await response.json();
