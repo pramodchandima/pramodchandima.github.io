@@ -403,15 +403,20 @@ document.addEventListener('DOMContentLoaded', () => {
       const buttonSize = aiChatToggle.offsetWidth || 56;
       const maxX = Math.max(edge, window.innerWidth - buttonSize - edge);
       const maxY = Math.max(edge, window.innerHeight - buttonSize - edge);
-      const x = edge + Math.random() * Math.max(0, maxX - edge);
-      const y = edge + Math.random() * Math.max(0, maxY - edge);
+      const bandX = Math.min(window.innerWidth * 0.18, 120);
+      const bandY = Math.min(window.innerHeight * 0.18, 100);
+      const x = Math.random() < 0.5
+        ? edge + Math.random() * bandX
+        : maxX - Math.random() * bandX;
+      const y = Math.random() < 0.5
+        ? edge + Math.random() * bandY
+        : maxY - Math.random() * bandY;
 
       aiChatToggle.style.setProperty('--assistant-x', `${x}px`);
       aiChatToggle.style.setProperty('--assistant-y', `${y}px`);
     };
 
     if (!prefersReducedMotion) {
-      moveAssistant();
       window.setInterval(moveAssistant, 6500);
       window.addEventListener('resize', moveAssistant);
     }
@@ -462,7 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
       msgDiv.className = `chat-msg ${sender}`;
       msgDiv.innerHTML = `<div class="msg-bubble">${htmlContent}</div>`;
       aiChatMessages.appendChild(msgDiv);
-      aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+      aiChatMessages.scrollTo({ top: aiChatMessages.scrollHeight });
       return msgDiv;
     };
 
@@ -484,9 +489,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // Show typing indicator
       const typingDiv = document.createElement('div');
       typingDiv.className = 'chat-msg bot typing';
-      typingDiv.innerHTML = '<div class="msg-bubble"><div class="typing-dots"><span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span></div></div>';
+      typingDiv.innerHTML = '<div class="msg-bubble"><div class="typing-dots" role="status" aria-live="polite"><span class="typing-orb" aria-hidden="true"></span><span class="typing-status">AI is searching</span></div></div>';
       aiChatMessages.appendChild(typingDiv);
-      aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+      aiChatMessages.scrollTo({ top: aiChatMessages.scrollHeight });
 
       try {
         const response = await fetch(WORKER_URL, {
