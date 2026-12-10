@@ -332,6 +332,15 @@
   display: inline-block;
 }
 
+.hero-tagline {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--neon-cyan);
+  margin: -0.35rem 0 1.5rem;
+  letter-spacing: 0.2rem;
+}
+
 .hero p {
   font-size: 1.2rem;
   color: var(--text-secondary);
@@ -344,4 +353,3 @@
   gap: 1rem;
   flex-wrap: wrap;
 }
-
